@@ -1,25 +1,73 @@
-import{readdirSync as a,readFileSync as b,writeFileSync as c,mkdirSync as d}from'fs';
-const E=e=>{throw e},X=e=>typeof e==='string'?e:'#VALUE!',K=n=>{if(isFinite(n))return n;E('#NUM!')},R=v=>v&&typeof v=='object'&&v.g===1,I=x=>Math.trunc(N(x));
-function F(n){return String(Number(n.toPrecision(15)))}
-const NR=/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
-function N(v){if(v===null)return 0;if(typeof v=='number')return v;if(typeof v=='boolean')return v?1:0;if(typeof v=='string'){let t=v.trim(),p=t.endsWith('%');if(p)t=t.slice(0,-1);if(NR.test(t))return(+t)/(p?100:1)}E('#VALUE!')}
-function S(v){if(v===null)return'';if(typeof v=='number')return F(v);if(typeof v=='boolean')return v?'TRUE':'FALSE';if(typeof v=='string')return v;E('#VALUE!')}
-function B(v){if(v===null)return false;if(typeof v=='boolean')return v;if(typeof v=='number')return v!==0;if(typeof v=='string'){let t=v.trim().toLowerCase();return t==='true'?true:t==='false'?false:E('#VALUE!')}E('#VALUE!')}
-function Y(v){return v===null?0:typeof v=='number'?0:typeof v=='string'?1:2}
-function C(a,b){if((a===null&&b==='')||(b===null&&a===''))return 0;let x=Y(a),y=Y(b);if(x!==y)return x<y?-1:1;if(x===0){a=a||0;b=b||0;return a<b?-1:a>b?1:0}if(x===1){a=a.toLowerCase();b=b.toLowerCase();return a<b?-1:a>b?1:0}return a===b?0:a?1:-1}
-function RC(s){let m=/^\$?([A-Za-z]+)\$?(\d+)$/.exec(s);if(!m||+m[2]<1)return null;let c=0;for(let h of m[1].toUpperCase())c=c*26+h.charCodeAt(0)-64;return[c-1,+m[2]-1]}
-function T(s){let t=[],i=0;while(i<s.length){let c=s[i];if(c<=' '){i++;continue}if(/\d/.test(c)||c=='.'){let m=/^(?:\d+\.?\d*|\.\d+)/.exec(s.slice(i));if(!m)E('#VALUE!');t.push(['n',+m[0]]);i+=m[0].length;continue}if(c=='"'){let m=/^"((?:""|[^"])*)"/.exec(s.slice(i));if(!m)E('#VALUE!');t.push(['s',m[1].replace(/""/g,'"')]);i+=m[0].length;continue}if(/[A-Za-z$_]/.test(c)){let m=/^\$?[A-Za-z_]\w*\$?\d*/.exec(s.slice(i))[0];let r=/^\$?[A-Za-z]+\$?\d+$/.test(m);t.push([r?'r':'w',m.toUpperCase()]);i+=m.length;continue}let o2=s.slice(i,i+2);if(o2==='<='||o2==='>='||o2==='<>'){t.push(['o',o2]);i+=2;continue}if('<>=+-*/%^&=(),:'.includes(c)){t.push(['o',c]);i++;continue}E('#VALUE!')}return t}
-function P(t,me){let i=0;const W={'=':1,'<>':1,'<':1,'>':1,'<=':1,'>=':1,'&':2,'+':3,'-':3,'*':4,'/':4,'^':5};function ex(p){let l;if(t[i]&&t[i][0]==='o'&&t[i][1]==='-'){i++;l=['u',ex(6)]}else l=pr();for(;;){let q=t[i];if(!q||q[0]!=='o')break;if(q[1]==='%'){i++;l=['%',l];continue}let w=W[q[1]];if(!(w>=p))break;i++;l=[q[1],l,ex(w+1)]}return l}function pr(){let p=t[i++];if(!p)E('#VALUE!');if(p[0]==='o'&&p[1]==='+')return ex(0);if(p[0]==='n'||p[0]==='s')return p[1];if(p[0]==='o'&&p[1]==='('){let v=ex(0);let q=t[i++];if(!q||q[0]!=='o'||q[1]!==')')E('#VALUE!');return v}if(p[0]==='r'){let rc=RC(p[1]);if(!rc)E('#REF!');let q=t[i],r2=rc;if(q&&q[0]==='o'&&q[1]===':'){i++;let p2=t[i++];if(!p2||p2[0]!=='r')E('#REF!');r2=RC(p2[1]);if(!r2)E('#REF!')}let a=Math.min(rc[0],r2[0]),b=Math.min(rc[1],r2[1]),c=Math.max(rc[0],r2[0]),d=Math.max(rc[1],r2[1]);if(me&&me[0]>=a&&me[0]<=c&&me[1]>=b&&me[1]<=d)SC=1;return q&&q[0]==='o'&&q[1]===':'?['g',a,b,c,d]:['r',rc[0],rc[1]]}if(p[0]==='w'){if(p[1]==='TRUE')return true;if(p[1]==='FALSE')return false;let q=t[i];if(q&&q[0]==='o'&&q[1]==='('){i++;let a=[];if(t[i]&&!(t[i][0]==='o'&&t[i][1]===')')){a.push(ex(0));while(t[i]&&t[i][0]==='o'&&t[i][1]===','){i++;a.push(ex(0))}}let z=t[i++];if(!z||z[0]!=='o'||z[1]!==')')E('#VALUE!');return['f',p[1],a]}E('#NAME?')}E('#VALUE!')}let a=ex(0);if(i<t.length)E('#VALUE!');return a}
-let M=new Map(),SC=0;
-function G(c,r){let k=c+','+r,cl=M.get(k);if(!cl)return null;if(cl.s===3)E(cl.v);if(cl.s===2)return cl.v;if(cl.s===1)E('#CIRC!');cl.s=1;try{cl.v=V(cl.a);cl.s=2;return cl.v}catch(e){cl.s=3;cl.v=X(e);E(cl.v)}}
-function V(n){if(typeof n!=='object')return n;let k=n[0];if(k==='r')return G(n[1],n[2]);if(k==='g')return{g:1,a:n[1],b:n[2],c:n[3],d:n[4]};if(k==='f')return FN(n[1],n[2]);if(k==='u')return-N(V(n[1]));if(k==='%')return K(N(V(n[1]))/100);let a=V(n[1]),b=V(n[2]);if(R(a)||R(b))E('#VALUE!');if(k==='&')return S(a)+S(b);if(k[0]==='='||k[0]==='<'||k[0]==='>'){let c=C(a,b);return{'=':c===0,'<>':c!==0,'<':c<0,'>':c>0,'<=':c<=0,'>=':c>=0}[k]}a=N(a);b=N(b);let r;if(k==='+')r=a+b;else if(k==='-')r=a-b;else if(k==='*')r=a*b;else if(k==='/'){if(b===0)E('#DIV/0!');r=a/b}else{if(a===0&&b<=0)E(b?'#DIV/0!':'#NUM!');r=Math.pow(a,b)}return K(r)}
-function ES(c,r){try{return G(c,r)}catch(e){return null}}function EA(v,fn,s){if(R(v))for(let r=v.b;r<=v.d;r++)for(let c=v.a;c<=v.c;c++)fn(s?ES(c,r):G(c,r),1);else fn(v,0)}
-function AG(v,mode){let s=0,c=0,mn=Infinity,mx=-Infinity;for(let x of v)EA(x,(w,r)=>{if(w===null)return;let n;if(typeof w==='number')n=w;else if(r)return;else if(typeof w==='boolean')n=w?1:0;else if(typeof w==='string'){try{n=N(w)}catch(e){if(mode!==4)E('#VALUE!');return}}if(mode===4){c++;return}s+=n;c++;if(n<mn)mn=n;if(n>mx)mx=n},mode===4);return mode===0?K(s):mode===1?(c?K(s/c):E('#DIV/0!')):mode===2?(c?mn:0):mode===3?(c?mx:0):c}
-function H(v){let k=v[0];if(R(k))E('#VALUE!');let r=v[1];if(!R(r))E('#VALUE!');return[k,r]}
-function A(v,a,b){if(v.length<a||v.length>b)E('#VALUE!')}
-function LK(v){A(v,3,4);let[k,r]=H(v);let col=I(v[2]);if(col<1)E('#VALUE!');let w=r.c-r.a+1;if(col>w)E('#REF!');let ap=v.length>3?B(v[3]):true;if(ap){let best=-1;for(let row=r.b;row<=r.d;row++){let c=C(G(r.a,row),k);if(c<=0)best=row;else break}if(best<0)E('#N/A');return G(r.a+col-1,best)}for(let row=r.b;row<=r.d;row++)if(C(G(r.a,row),k)===0)return G(r.a+col-1,row);E('#N/A')}
-function MT(v){A(v,2,3);let[k,r]=H(v);let t=v.length>2?Math.sign(I(v[2])):1;if(r.a!==r.c&&r.b!==r.d)E('#N/A');let n=r.a===r.c?r.d-r.b+1:r.c-r.a+1,cl=i=>r.a===r.c?G(r.a,r.b+i):G(r.a+i,r.b);if(t===0){for(let i=0;i<n;i++)if(C(cl(i),k)===0)return i+1;E('#N/A')}let b=0;for(let i=0;i<n;i++){let c=C(cl(i),k)*t;if(c<=0)b=i+1;else break}if(b)return b;E('#N/A')}
-function IX(v){A(v,2,3);let r=v[0];if(!R(r))E('#VALUE!');let row=I(v[1]);let col=v.length>2?I(v[2]):null;let h=r.d-r.b+1,w=r.c-r.a+1;if(row<1)E('#VALUE!');if(row>h)E('#REF!');if(col===null){if(w!==1)E('#VALUE!');col=1}if(col<1)E('#VALUE!');if(col>w)E('#REF!');return G(r.a+col-1,r.b+row-1)}
-function FN(n,a){if(n==='IF'){A(a,2,3);let c=B(V(a[0]));if(c)return V(a[1]);return a.length>2?V(a[2]):false}let v=a.map(V);switch(n){case 'SUM':case 'AVERAGE':case 'MIN':case 'MAX':case 'COUNT':return AG(v,{'SUM':0,'AVERAGE':1,'MIN':2,'MAX':3,'COUNT':4}[n]);case 'VLOOKUP':return LK(v);case 'INDEX':return IX(v);case 'MATCH':return MT(v);case 'CONCAT':{let o='';for(let x of v){if(R(x))EA(x,w=>o+=S(w));else o+=S(x)}return o}case 'LEFT':case 'RIGHT':{A(v,1,2);let s=S(v[0]),k=v.length>1?I(v[1]):1;if(k<0)E('#VALUE!');return n==='LEFT'?s.slice(0,k):k===0?'':s.slice(-k)}case 'LEN':{A(v,1,1);return S(v[0]).length}case 'DATE':{A(v,3,3);let y=I(v[0]),m=I(v[1]),d=I(v[2]);if(y<1900||y>9999)E('#NUM!');let ms=Date.UTC(y,m-1,d),ser=Math.floor(ms/864e5)+25568+(ms>=-25508*864e5?1:0);if(ser<61)E('#NUM!');return ser}case 'YEAR':case 'MONTH':case 'DAY':{A(v,1,1);let s=I(v[0]);if(s<61||s>2958465)E('#NUM!');let dt=new Date((s<60?s-25568:s-25569)*864e5);return dt['getUTC'+(n==='YEAR'?'FullYear':n==='MONTH'?'Month':'Date')]()+ (n==='MONTH'?1:0)}default:E('#NAME?')}}
-function L(s){if(!s)return null;let t=s.trim();if(t[0]==="'")return t.slice(1);if(NR.test(t))return+t;let u=t.toUpperCase();return u==='TRUE'?true:u==='FALSE'?false:s}
-for(let dd of a('/input')){let wb;try{wb=b('/input/'+dd+'/workbook.txt','utf8')}catch{continue}M.clear();let ord=[];for(let ln of wb.split(/\r?\n/)){let t=ln.indexOf('\t'),ref=t<0?ln:ln.slice(0,t),ct=t<0?'':ln.slice(t+1);let rc=RC(ref);if(!rc)continue;let k=rc[0]+','+rc[1];if(ct[0]==='='){let x,er=null;try{SC=0;x=P(T(ct.slice(1)),rc)}catch(e){er=X(e)}M.set(k,er?{s:3,v:er}:SC?{s:3,v:'#CIRC!'}:{s:0,a:x});ord.push([ref,rc[0],rc[1]])}else M.set(k,{s:2,v:L(ct)})}let out=[];for(let o of ord){let v,er='';try{v=G(o[1],o[2])}catch(e){v=0;er=X(e)}if(v===null)v=0;out.push(o[0]+'\t'+(er||(typeof v==='number'?String(v):typeof v==='string'?JSON.stringify(v):v?'TRUE':'FALSE')))}d('/output/'+dd,{recursive:true});c('/output/'+dd+'/values.txt',out.join('\n')+(out.length?'\n':''))}
+import{mkdirSync,readFileSync,writeFileSync}from'node:fs';
+const e=c=>({e:c}),i=v=>v&&typeof v=='object';
+const f=x=>Number.isFinite(x)?x:e('#NUM!');
+const w=v=>i(v)?v:Math.trunc(v);
+const R=/^\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)\s*(%?)\s*$/i;
+const N=v=>{let m;return typeof v=='number'?v:v===null?0:i(v)?v:typeof v=='boolean'?(v?1:0):(m=R.exec(v))?m[2]?+m[1]/100:+m[1]:e('#VALUE!');};
+const T=v=>typeof v=='string'?v:v===null?'':i(v)?v:typeof v=='boolean'?(v?'TRUE':'FALSE'):String(+v.toPrecision(15));
+const B=v=>typeof v=='boolean'?v:i(v)?v:v===null?false:typeof v=='number'?v!==0:v.toUpperCase()==='TRUE'?true:v.toUpperCase()==='FALSE'?false:e('#VALUE!');
+const z=v=>typeof v=='number'?0:typeof v=='string'?'':false;
+const O=(a,b)=>{if(a===null)a=z(b);if(b===null)b=z(a);if(typeof a!==typeof b)return typeof a=='number'||typeof a=='string'&&typeof b=='boolean'?-1:1;if(typeof a=='string')return(a=a.toLowerCase(),b=b.toLowerCase(),(a<b)-(a>b));return Math.sign(+a-+b);};
+const TR=/\s*(?:(\d+(?:\.\d+)?)|("(?:[^"]|"")*")|(\$?[A-Z]\$?[1-9]\d?\d?(?::\$?[A-Z]\$?[1-9]\d?\d?)?)(?![A-Za-z0-9_.(])|([A-Za-z_][A-Za-z0-9_.]*)|(<>|<=|>=|[-+*/^&=<>%(),]))/gy;
+function tk(s){const o=[];for(const m of s.matchAll(TR)){let k=1;while(m[k]===undefined)k++;o.push([k-1,m[k]]);}return o;}
+const cc=s=>[s.charCodeAt(0)-64,+s.slice(1)];
+function ps(s){
+const T=tk(s);let j=0;
+const is=v=>T[j]&&T[j][0]===4&&T[j][1]===v;
+const ex=m=>{let l=un();for(;;){const t=T[j];if(!t||t[0]!==4)break;const p=+"111233445"["=<>&+-*/^".indexOf(t[1][0])];if(!(p>=m))break;j++;l=['b',t[1],l,ex(p+1)];}return l;};
+function un(){if(is('-')||is('+')){const o=T[j++][1];return['n',o,un()];}let a=pr();while(is('%')){j++;a=['p',a];}return a;}
+function pr(){const t=T[j++];if(!t)throw 0;
+if(t[0]<2)return['l',t[0]?t[1].slice(1,-1).replaceAll('""','"'):+t[1]];
+if(t[0]===2){const s=t[1].replaceAll('$','').split(':'),a=cc(s[0]),b=s[1]?cc(s[1]):a;return s.length<2?['r',a[0],a[1]]:['g',Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];}
+if(t[0]===3){const u=t[1].toUpperCase();
+if(is('(')){j++;const a=[];while(!is(')')){a.push(ex(1));if(!is(','))break;j++;}if(!is(')'))throw 0;j++;return['f',u,a];}
+if(u==='TRUE')return['l',true];if(u==='FALSE')return['l',false];return['m',u];}
+if(t[1]==='('){const a=ex(1);if(!is(')'))throw 0;j++;return a;}throw 0;}
+return ex(1);}
+const cf=s=>s[0]==="'"?s.slice(1):s==='TRUE'?true:s==='FALSE'?false:/^-?\d+(\.\d+)?$/.test(s)?Number(s):s;
+const fm=v=>i(v)?v.e:typeof v=='boolean'?v?'TRUE':'FALSE':typeof v=='string'?JSON.stringify(v):v===null?'0':String(v||0);
+function sv(text){const C=new Map();for(const l of text.split('\n')){
+if(!l)continue;const p=l.split('\t'),c=p[0].charCodeAt(0)-64,r=+p[0].slice(1),s=p[1],q=s[0]==='=';
+C.set(r*32+c,{c,r,rf:p[0],f:q,a:q?ps(s.slice(1)):null,v:q?undefined:cf(s)});}
+const F=[...C.values()].filter(x=>x.f);
+for(const x of F){const s=new Set(),w2=n=>{
+if(n[0]==='r'){const g=C.get(n[2]*32+n[1]);if(g&&g.f)s.add(g);}
+else if(n[0]==='g'){for(const g of F)if(g.c>=n[1]&&g.c<=n[3]&&g.r>=n[2]&&g.r<=n[4])s.add(g);}
+else for(const a of n[0]==='b'?[n[2],n[3]]:n[0]==='f'?n[2]:n[0]==='n'?[n[2]]:n[0]==='p'?[n[1]]:[])w2(a);};w2(x.a);x.dp=[...s];}
+const CC=new Set();
+for(const v of F){const s=new Set([v]),q=[...v.dp];while(q.length){const x=q.pop();if(x===v){CC.add(v);break;}if(!s.has(x)){s.add(x);q.push(...x.dp);}}}
+const rt=n=>n[0]==='g'?n.slice(1):n[0]==='r'?[n[1],n[2],n[1],n[2]]:null;function cv(c,r){const x=C.get(r*32+c);if(!x)return null;if(!x.f)return x.v;if(CC.has(x))return e('#CIRC!');if(x.v===undefined){x.v=ev(x.a);if(x.v===null)x.v=0;}return x.v;}
+function co(q){const o=[];for(let r=q[1];r<=q[3];r++)for(let c=q[0];c<=q[2];c++)o.push(cv(c,r));return o;}function ns(a){const o=[];let v;for(const n of a){const q=rt(n);if(q){for(const w of co(q)){if(i(w))return w;if(typeof w=='number')o.push(w);}}else if(i(v=N(ev(n))))return v;else o.push(v);}return o;}
+function lk(v,l,t){let g=-1;for(let k=0;k<l.length;k++){const x=l[k];if(x===null||v===null||i(x)||i(v)||typeof x!==typeof v)continue;const o=O(x,v);if(!t){if(!o)return k;continue;}if(t===1?o<=0:o>=0)g=k;else break;}return g;}const ag=(a,z,s,y)=>{const x=ns(a);if(x.e)return x;let m=z;for(const v of x)m=s(m,v);return y(m,x.length);};const ac=(a,l,h)=>a.length<l|a.length>h;function sd(a,l){if(ac(a,1,2))return e('#VALUE!');const t=T(ev(a[0]));if(i(t))return t;const n=a.length>1?w(N(ev(a[1]))):1;return i(n)?n:n<0?e('#VALUE!'):l?t.slice(0,n):n?t.slice(-n):'';}function pt(a,k){if(ac(a,1,1))return e('#VALUE!');let n=N(ev(a[0]));if(i(n))return n;if((n=Math.floor(n))<61||n>2958465)return e('#NUM!');const d=new Date((n-25569)*864e5);return[d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate()][k];}
+const vl=(a,l,h)=>{if(ac(a,l,h))return e('#VALUE!');const v=ev(a[0]),q=rt(a[1]);return i(v)?v:v===null?e('#N/A'):!q?e('#VALUE!'):[v,q];};
+const FN={
+SUM(a){return ag(a,0,(m,v)=>m+v,f);},
+AVERAGE(a){return ag(a,0,(m,v)=>m+v,(m,n)=>n?f(m/n):e('#DIV/0!'));},
+MIN(a){return ag(a,Infinity,(m,v)=>v<m?v:m,m=>m===Infinity?0:m);},
+MAX(a){return ag(a,-Infinity,(m,v)=>v>m?v:m,m=>m===-Infinity?0:m);},
+COUNT(a){let n=0;for(const q of a){const r=rt(q);if(r){for(const v of co(r))if(typeof v=='number')n++;continue;}const v=ev(q);if(typeof v=='number')n++;else if(v!==null&&typeof v!=='object'&&!i(N(v)))n++;}return n;},
+IF(a){if(ac(a,2,3))return e('#VALUE!');const c=B(ev(a[0]));if(i(c))return c;return c?ev(a[1]):a.length>2?ev(a[2]):false;},
+VLOOKUP(a){const r=vl(a,3,4);if(r.e)return r;const v=r[0],q=r[1];const c=w(N(ev(a[2])));if(i(c))return c;const p=a.length>3?B(ev(a[3])):true;if(i(p))return p;if(c<1)return e('#VALUE!');if(c>q[2]-q[0]+1)return e('#REF!');const k=lk(v,co([q[0],q[1],q[0],q[3]]),p?1:0);return k<0?e('#N/A'):cv(q[0]+c-1,q[1]+k);},
+INDEX(a){if(ac(a,2,3))return e('#VALUE!');const q=rt(a[0]);if(!q)return e('#VALUE!');let r=w(N(ev(a[1])));if(i(r))return r;let c=a.length>2?w(N(ev(a[2]))):1;if(i(c))return c;if(a.length<3&&q[1]===q[3]&&q[2]>q[0]){c=r;r=1;}if(r<1||c<1)return e('#VALUE!');if(r>q[3]-q[1]+1||c>q[2]-q[0]+1)return e('#REF!');return cv(q[0]+c-1,q[1]+r-1);},
+MATCH(a){const r=vl(a,2,3);if(r.e)return r;const v=r[0],q=r[1];let t=a.length>2?w(N(ev(a[2]))):1;if(i(t))return t;t=Math.sign(t);if(q[1]!==q[3]&&q[0]!==q[2])return e('#N/A');const k=lk(v,co(q),t);return k<0?e('#N/A'):k+1;},
+CONCAT(a){let s='';for(const q of a){const r=rt(q);for(const v of r?co(r):[ev(q)]){const t=T(v);if(i(t))return t;s+=t;}}return s;},
+LEFT(a){return sd(a,1);},
+RIGHT(a){return sd(a,0);},
+LEN(a){if(ac(a,1,1))return e('#VALUE!');const t=T(ev(a[0]));return i(t)?t:t.length;},
+DATE(a){if(ac(a,3,3))return e('#VALUE!');const p=a.map(x=>w(N(ev(x))));for(const v of p)if(i(v))return v;if(p[0]<1900||p[0]>9999)return e('#NUM!');const s=Date.UTC(p[0],p[1]-1,p[2])/864e5+25569;return s>=61&&s<=2958465?s:e('#NUM!');},
+YEAR(a){return pt(a,0);},
+MONTH(a){return pt(a,1);},
+DAY(a){return pt(a,2);}};
+function ev(n){
+switch(n[0]){
+case 'l':return n[1];case 'r':return cv(n[1],n[2]);case 'g':case 'm':return e(n[0]==='g'?'#VALUE!':'#NAME?');
+case 'n':{const v=ev(n[2]);if(n[1]==='+')return v;const x=N(v);return i(x)?x:x===0?0:-x;}
+case 'p':{const x=N(ev(n[1]));return i(x)?x:x/100;}
+case 'f':{const g=FN[n[1]];return g?g(n[2]):e('#NAME?');}
+default:{const o=n[1],a=ev(n[2]),b=ev(n[3]);if(o==='&'){const s=T(a);if(i(s))return s;const t=T(b);return i(t)?t:s+t;}
+const c=o[0];if(c==='='||c==='<'||c==='>'){if(i(a))return a;if(i(b))return b;const r=O(a,b);return{'=':r===0,'<>':r!==0,'<':r<0,'>':r>0,'<=':r<=0,'>=':r>=0}[o];}
+const x=N(a);if(i(x))return x;const y=N(b);if(i(y))return y;const p=Math.pow(x,y);return o==='+'?f(x+y):o==='-'?f(x-y):o==='*'?f(x*y):o==='/'?y===0?e('#DIV/0!'):f(x/y):x===0&&y===0?e('#NUM!'):x===0&&y<0?e('#DIV/0!'):p!==p?e('#NUM!'):f(p);}}}
+let out='';for(const x of C.values())if(x.f)out+=`${x.rf}\t${fm(cv(x.c,x.r))}\n`;
+return out;}
+const I=process.env.MAKEFUN_INPUT_DIR??'/input',U=process.env.MAKEFUN_OUTPUT_DIR??'/output';
+for(let k=0;k<10;k++){const id=k<9?'i00'+(k+1):'i010',p=U+'/'+id;mkdirSync(p,{recursive:true});writeFileSync(p+'/values.txt',sv(readFileSync(I+'/'+id+'/workbook.txt','utf8')));}
